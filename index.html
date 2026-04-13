@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Web Clone</title>
+    <style>
+        :root {
+            --wa-bg: #d1d7db;
+            --wa-brand: #00a884;
+            --wa-surface: #ffffff;
+            --wa-header: #f0f2f5;
+            --wa-text: #111b21;
+            --wa-text-muted: #667781;
+            --wa-chat-bg: #efeae2;
+            --wa-bubble-in: #ffffff;
+            --wa-bubble-out: #dcf8c6;
+            --wa-bubble-meta: #667781;
+            --wa-border: #e9edef;
+            --wa-input-bg: #ffffff;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: linear-gradient(180deg, var(--wa-brand) 127px, var(--wa-bg) 127px, var(--wa-bg) 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        /* --- AUTH SCREEN --- */
+        #authContainer {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            z-index: 9999;
+            background: linear-gradient(180deg, var(--wa-brand) 127px, var(--wa-bg) 127px, var(--wa-bg) 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .auth-box {
+            background: var(--wa-surface);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 40px;
+            width: 350px;
+            text-align: center;
+        }
+
+        .auth-box h2 {
+            margin-top: 0;
+            color: var(--wa-text);
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--wa-border);
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 16px;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .auth-input:focus {
+            border-color: var(--wa-brand);
+        }
+
+        .auth-btn {
+            background: var(--wa-brand);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 12px;
+            border-radius: 24px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .auth-btn:hover {
+            background: #008f6f;
+        }
+
+        /* --- APP CONTAINER --- */
+        .app-container {
+            width: 100%;
+            height: 100vh;
+            max-width: 1600px;
+            background: var(--wa-surface);
+            display: flex;
+            box-shadow: 0 1px 1px 0 rgba(11,20,26,.06), 0 2px 5px 0 rgba(11,20,26,.2);
+            pointer-events: none; /* Blocked until auth drops */
+        }
+
+        @media screen and (min-width: 1024px) {
+            .app-container {
+                width: calc(100% - 38px);
+                height: calc(100vh - 38px);
+                top: 19px;
+            }
+        }
+
+        .sidebar {
+            flex: 30%;
+            max-width: 400px;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--wa-border);
+            background: var(--wa-surface);
+        }
+
+        .header {
+            height: 59px;
+            background: var(--wa-header);
+            display: flex;
+            align-items: center;
+            padding: 10px 16px;
+            box-sizing: border-box;
+            justify-content: space-between;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #dfe5e7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            text-transform: uppercase;
+        }
+
+        .avatar svg {
+            width: 24px;
+            height: 24px;
+            fill: #ffffff;
+        }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            display: flex;
+            padding: 0 16px;
+            cursor: pointer;
+            background: var(--wa-surface);
+        }
+
+        .chat-item:hover {
+            background: #f5f6f6;
+        }
+
+        .chat-item.active {
+            background: var(--wa-header);
+        }
+
+        .chat-item-avatar {
+            margin-right: 15px;
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+
+        .chat-item-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border-bottom: 1px solid var(--wa-border);
+            padding-right: 15px;
+            overflow: hidden;
+        }
+
+        .chat-title {
+            font-size: 17px;
+            color: var(--wa-text);
+            margin-bottom: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-preview {
+            font-size: 14px;
+            color: var(--wa-text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .main {
+            flex: 70%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background-color: var(--wa-header);
+        }
+
+        .main.empty {
+            justify-content: center;
+            align-items: center;
+            border-bottom: 6px solid var(--wa-brand);
+        }
+
+        .empty-state-text {
+            color: var(--wa-text-muted);
+            font-size: 14px;
+            text-align: center;
+            margin-top: 24px;
+        }
+
+        .chat-header {
+            height: 59px;
+            background: var(--wa-header);
+            display: flex;
+            align-items: center;
+            padding: 10px 16px;
+            box-sizing: border-box;
+            border-left: 1px solid var(--wa-border);
+        }
+
+        .chat-title-info {
+            margin-left: 15px;
+        }
+
+        .chat-header-title {
+            font-size: 16px;
+            color: var(--wa-text);
+            margin-bottom: 2px;
+        }
+
+        .chat-header-status {
+            font-size: 13px;
+            color: var(--wa-text-muted);
+        }
+
+        .messages {
+            flex: 1;
+            background-color: var(--wa-chat-bg);
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M54.627 0l.83.83-5.59 5.59.83.83 5.59-5.59.83.83-5.59 5.59.83.83 5.59-5.59.83.83-5.59 5.59.83.83 5.59-5.59.83.83-5.59 5.59.83.83-5.59 5.59.83.83 5.59-5.59.83l.83-5.59 5.59.83.83-5.59 5.59.83.83-5.59 5.59.83.83-5.59 5.59.83.83-5.59 5.59.83.83-5.59 5.59.83.83-5.59 5.59.83.83-5.59 5.59.83.83-5.59 5.59.83.83-5.59 5.59.83.83-5.59 5.59.83.83-5.59 5.59.83.83-5.59 5.59' fill='%23e0d8ce' fill-opacity='0.4' fill-rule='evenodd'/%3E%3C/svg%3E");
+            padding: 20px 5%;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message-bubble {
+            max-width: 65%;
+            padding: 6px 7px 8px 9px;
+            border-radius: 7.5px;
+            margin-bottom: 2px;
+            position: relative;
+            font-size: 14px;
+            line-height: 19px;
+            color: var(--wa-text);
+            box-shadow: 0 1px 0.5px rgba(11,20,26,.13);
+            display: flex;
+            flex-direction: column;
+            word-wrap: break-word;
+        }
+
+        .sender-name {
+            font-size: 12.5px;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .message-in {
+            align-self: flex-start;
+            background: var(--wa-bubble-in);
+            border-top-left-radius: 0;
+            margin-top: 10px;
+        }
+
+        .message-in::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -8px;
+            width: 8px;
+            height: 13px;
+            background: radial-gradient(circle at top left, transparent 8px, var(--wa-bubble-in) 9px);
+        }
+
+        .message-out {
+            align-self: flex-end;
+            background: var(--wa-bubble-out);
+            border-top-right-radius: 0;
+            margin-top: 10px;
+        }
+
+        .message-out::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: -8px;
+            width: 8px;
+            height: 13px;
+            background: radial-gradient(circle at top right, transparent 8px, var(--wa-bubble-out) 9px);
+        }
+
+        .message-text {
+            white-space: pre-wrap;
+        }
+
+        .message-meta {
+            align-self: flex-end;
+            font-size: 11px;
+            color: var(--wa-bubble-meta);
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-area {
+            background: var(--wa-header);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            min-height: 62px;
+            box-sizing: border-box;
+        }
+
+        .input-container {
+            flex: 1;
+            background: var(--wa-input-bg);
+            border-radius: 8px;
+            padding: 9px 12px 11px;
+            margin: 0 16px;
+            display: flex;
+        }
+
+        #input {
+            border: none;
+            outline: none;
+            width: 100%;
+            font-size: 15px;
+            background: transparent;
+            font-family: inherit;
+        }
+
+        .send-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            color: #54656f;
+        }
+
+        /* Modal styling for groups */
+        .modal-overlay {
+            position: absolute;
+            background: rgba(255,255,255,0.7);
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            width: 300px;
+        }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- AUTHENTICATION OVERLAY -->
+    <div id="authContainer">
+        <div class="auth-box">
+            <h2 id="authTitle">Login to WhatsApp</h2>
+            <p style="color:var(--wa-text-muted); font-size: 14px; margin-bottom: 20px;" id="authSubtitle">Enter your phone number and password.</p>
+            
+            <input type="tel" id="authPhone" class="auth-input" placeholder="Phone Number" />
+            <input type="password" id="authPassword" class="auth-input" placeholder="Password" />
+            
+            <div id="registerFields" style="display: none;">
+                <input type="text" id="authProfileName" class="auth-input" placeholder="Choose a Display Name" />
+            </div>
+
+            <button class="auth-btn" id="loginBtn" onclick="submitAuth('login')">Login</button>
+            <button class="auth-btn" id="registerBtn" onclick="submitAuth('register')" style="display: none;">Create Account</button>
+            
+            <div style="margin-top: 15px; font-size: 14px;">
+                <a href="#" id="toggleAuthBtn" style="color: var(--wa-brand); text-decoration: none;" onclick="toggleAuthMode()">Need an account? Register</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- GROUP CREATION MODAL -->
+    <div id="createGroupModalOverlay" class="modal-overlay">
+        <div class="modal">
+            <h3 style="margin-top: 0;">Create New Group</h3>
+            <input type="text" id="newGroupName" style="width: 100%; padding: 8px; margin-bottom: 15px; box-sizing: border-box;" placeholder="Group Title" />
+            <div id="contactsChecklist" style="max-height: 150px; overflow-y: auto; margin-bottom: 15px;">
+                <!-- dynamic checkboxes -->
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <button onclick="document.getElementById('createGroupModalOverlay').style.display='none'" style="padding: 8px;">Cancel</button>
+                <button onclick="submitGroupCreation()" style="padding: 8px; background: var(--wa-brand); color: white; border: none; cursor:pointer;">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CHAT APP -->
+    <div class="app-container" id="appContainer">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="header">
+                <div style="display: flex; align-items: center;">
+                    <div class="avatar" id="myAvatar" style="background-color: #00a884;">Me</div>
+                    <span id="myProfileInfo" style="font-weight: bold; margin-left:10px; color: var(--wa-text);">...</span>
+                </div>
+                <div>
+                    <!-- New Group Icon -->
+                    <svg onclick="openCreateGroupModal()" viewBox="0 0 24 24" width="24" height="24" style="cursor: pointer; fill: #54656f; padding: 8px;" title="New Group">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="chat-list" id="chatList">
+                <!-- Dynamically Populated with Users & Groups -->
+            </div>
+        </div>
+
+        <div class="main empty" id="mainEmptyState">
+            <svg width="250" height="250" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="45" fill="#f0f2f5" />
+                <path d="M30 40 L70 40 M30 50 L70 50 M30 60 L60 60" stroke="#d1d7db" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div class="empty-state-text">
+                <h1>WhatsApp Clone for Web</h1>
+                <p>Send and receive private & group messages securely.</p>
+            </div>
+        </div>
+
+        <div class="main" id="mainChatState" style="display: none;">
+            <div class="chat-header">
+                <div class="avatar" id="headerAvatar"></div>
+                <div class="chat-title-info">
+                    <div class="chat-header-title" id="activeChatTitle">Chat</div>
+                    <div class="chat-header-status" id="activeChatStatus">online</div>
+                </div>
+            </div>
+            
+            <div class="messages" id="messages"></div>
+
+            <form class="input-area" id="form" action="">
+                <!-- Dummy attach icon -->
+                <svg viewBox="0 0 24 24" width="24" height="24" style="fill: #54656f; cursor: pointer; margin: 0 8px;"><path d="M1.816 15.55l1.26-1.26a.5.5 0 01.708 0l2.121 2.12a.5.5 0 010 .708l-1.26 1.26c-.846.846-2.217.846-3.063 0-.847-.847-.847-2.218 0-3.064l6.01-6.01c1.411-1.412 3.699-1.412 5.11 0 1.412 1.41 1.412 3.698 0 5.11l-4.949 4.95c-.565.564-1.479.564-2.044 0-.564-.564-.564-1.479 0-2.044l4.243-4.243a.5.5 0 01.707.707l-4.243 4.243a.442.442 0 000 .63.442.442 0 00.63 0l4.95-4.95c1.02-1.02 1.02-2.677 0-3.697-1.02-1.02-2.678-1.02-3.698 0l-6.01 6.01c-1.238 1.237-1.238 3.242 0 4.478 1.237 1.238 3.241 1.238 4.478 0l1.26-1.26a.5.5 0 11.708.708l-1.26 1.26c-1.628 1.628-4.267 1.628-5.895 0-1.627-1.627-1.627-4.267 0-5.894z"/></svg>
+                
+                <div class="input-container">
+                    <input id="input" autocomplete="off" placeholder="Type a message" />
+                </div>
+
+                <button type="submit" class="send-btn">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        let myPhone = null;
+        let myName = null;
+        let socket;
+        
+        let activeContext = null; // { id: string, isGroup: boolean }
+        let chatEntities = {
+            users: {},   // id -> { id, profile_name }
+            groups: {}   // id -> { id, name, creator_id }
+        };
+        const messagesData = {}; // 'user_id' OR 'group_id' -> [ {content, from, fromName, time...} ]
+
+        /* --- AUTHENTICATION FLOW --- */
+        let isLoginMode = true;
+
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('authTitle').innerText = isLoginMode ? 'Login to WhatsApp' : 'Create an Account';
+            document.getElementById('authSubtitle').innerText = isLoginMode ? 'Enter your phone number and password.' : 'Set up your secure password & display name.';
+            document.getElementById('registerFields').style.display = isLoginMode ? 'none' : 'block';
+            document.getElementById('loginBtn').style.display = isLoginMode ? 'block' : 'none';
+            document.getElementById('registerBtn').style.display = isLoginMode ? 'none' : 'block';
+            document.getElementById('toggleAuthBtn').innerText = isLoginMode ? 'Need an account? Register' : 'Already have an account? Login';
+        }
+
+        async function submitAuth(type) {
+            const phone = document.getElementById('authPhone').value;
+            const password = document.getElementById('authPassword').value;
+            const profileName = document.getElementById('authProfileName').value;
+
+            const endpoint = type === 'login' ? '/api/auth/login' : '/api/auth/register';
+            const payload = { phone, password };
+            if (type === 'register') payload.profileName = profileName;
+
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    myPhone = data.token;
+                    myName = data.user.profile_name;
+                    
+                    // Hide Auth, Reveal App
+                    document.getElementById('authContainer').style.display = 'none';
+                    document.getElementById('appContainer').style.pointerEvents = 'auto';
+                    
+                    document.getElementById('myProfileInfo').innerText = myName;
+                    document.getElementById('myAvatar').innerText = myName.charAt(0).toUpperCase();
+                    document.getElementById('myAvatar').style.backgroundColor = getAvatarColor(myPhone);
+
+                    initializeSocketConnection();
+                } else {
+                    alert(data.error);
+                }
+            } catch (err) {
+                alert("Could not connect to the authentication server.");
+            }
+        }
+
+        /* --- SOCKET.IO --- */
+        function initializeSocketConnection() {
+            socket = io({ auth: { token: myPhone } });
+
+            socket.on('contacts_sync', (users) => {
+                users.forEach(u => {
+                    if (u.id !== myPhone) {
+                       chatEntities.users[u.id] = u;
+                       if (!messagesData[u.id]) messagesData[u.id] = [];
+                    }
+                });
+                renderSidebar();
+            });
+
+            socket.on('groups_sync', (groups) => {
+                groups.forEach(g => {
+                    chatEntities.groups[g.id] = g;
+                    if (!messagesData[`group_${g.id}`]) messagesData[`group_${g.id}`] = [];
+                });
+                renderSidebar();
+            });
+
+            socket.on('group created', (group) => {
+                chatEntities.groups[group.id] = group;
+                if (!messagesData[`group_${group.id}`]) messagesData[`group_${group.id}`] = [];
+                renderSidebar();
+            });
+
+            socket.on('receive message', (payload) => {
+                const targetKey = payload.isGroup ? `group_${payload.to}` : (payload.from === myPhone ? payload.to : payload.from);
+                
+                if (!messagesData[targetKey]) messagesData[targetKey] = [];
+                messagesData[targetKey].push(payload);
+                renderSidebar();
+                
+                // Active chat logic
+                if (activeContext && 
+                    ((payload.isGroup && activeContext.isGroup && `group_${activeContext.id}` === targetKey) ||
+                     (!payload.isGroup && !activeContext.isGroup && activeContext.id === targetKey))) {
+                    
+                    const timeStr = formatTime(new Date(payload.time));
+                    const isMine = payload.from === myPhone;
+                    const el = createMessageElement(payload, isMine, timeStr);
+                    document.getElementById('messages').appendChild(el);
+                    document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+
+                    // Override typing
+                    if (!isMine) {
+                        document.getElementById('activeChatStatus').innerText = 'online';
+                        document.getElementById('activeChatStatus').style.color = 'var(--wa-text-muted)';
+                    }
+                }
+            });
+
+            let typingTimeout;
+            socket.on('typing indicator', ({ from, fromName, isGroup, isTyping, to }) => {
+                const isRelevantGroup = activeContext && activeContext.isGroup && isGroup && activeContext.id == to;
+                const isRelevantUser = activeContext && !activeContext.isGroup && !isGroup && activeContext.id == from;
+                
+                if (isRelevantGroup || isRelevantUser) {
+                     const statusEl = document.getElementById('activeChatStatus');
+                     if (isTyping) {
+                         statusEl.innerText = isGroup ? `${fromName} is typing...` : 'typing...';
+                         statusEl.style.color = 'var(--wa-brand)';
+                         
+                         clearTimeout(typingTimeout);
+                         typingTimeout = setTimeout(() => {
+                             statusEl.innerText = 'online';
+                             statusEl.style.color = 'var(--wa-text-muted)';
+                         }, 3000);
+                     }
+                }
+            });
+
+            // Form Submit logic
+            const form = document.getElementById('form');
+            const input = document.getElementById('input');
+            
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (input.value && activeContext) {
+                    socket.emit('send message', {
+                        to: activeContext.id,
+                        isGroup: activeContext.isGroup,
+                        content: input.value
+                    });
+                    input.value = '';
+                    input.focus();
+                }
+            });
+
+            input.addEventListener('input', () => {
+                if (activeContext) {
+                    socket.emit('typing', { to: activeContext.id, isGroup: activeContext.isGroup, isTyping: true });
+                }
+            });
+        }
+
+        /* --- UI & RENDER LOGIC --- */
+        function getAvatarColor(seed) {
+            let hash = 0;
+            for (let i = 0; i < seed.length; i++) hash = seed.charCodeAt(i) + ((hash << 5) - hash);
+            return `hsl(${hash % 360}, 65%, 50%)`; // Dynamic aesthetic color 
+        }
+
+        function formatTime(date) { return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+
+        function createMessageElement(msg, isMine, timeStr) {
+            const wrapper = document.createElement('div');
+            wrapper.className = isMine ? 'message-bubble message-out' : 'message-bubble message-in';
+            
+            // Add sender info inside group chats if it's not mine
+            if (activeContext && activeContext.isGroup && !isMine) {
+                 const senderBadge = document.createElement('div');
+                 senderBadge.className = 'sender-name';
+                 senderBadge.style.color = getAvatarColor(msg.from);
+                 senderBadge.innerText = msg.fromName;
+                 wrapper.appendChild(senderBadge);
+            }
+            
+            const textSpan = document.createElement('span');
+            textSpan.className = 'message-text';
+            textSpan.textContent = msg.content;
+            wrapper.appendChild(textSpan);
+            
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'message-meta';
+            metaDiv.innerHTML = `<span>${timeStr}</span>`;
+            if (isMine) {
+                metaDiv.innerHTML += `<svg style="margin-left: 3px;" viewBox="0 0 16 15" width="16" height="15"><path fill="currentColor" d="M15.01 3.316l-.478-.372a.365.365 0 00-.51.063L8.666 9.879a.32.32 0 01-.484.033l-.358-.325a.319.319 0 00-.484.032l-.378.483a.418.418 0 00.036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 00-.064-.512zm-4.1 0l-.478-.372a.365.365 0 00-.51.063L4.566 9.879a.32.32 0 01-.484.033L1.891 7.769a.366.366 0 00-.514.06l-.423.533a.419.419 0 00.036.541l2.29 2.204c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 00-.063-.51z"/></svg>`;
+            }
+            wrapper.appendChild(metaDiv);
+            
+            return wrapper;
+        }
+
+        function clickChat(id, isGroup, displayName) {
+            activeContext = { id, isGroup };
+            document.getElementById('mainEmptyState').style.display = 'none';
+            document.getElementById('mainChatState').style.display = 'flex';
+            
+            document.getElementById('activeChatTitle').innerText = displayName;
+            const headerAv = document.getElementById('headerAvatar');
+            headerAv.style.backgroundColor = getAvatarColor(id.toString());
+            headerAv.innerText = isGroup ? '👥' : displayName.charAt(0).toUpperCase();
+
+            document.getElementById('activeChatStatus').innerText = isGroup ? 'group participants' : 'online';
+            document.getElementById('activeChatStatus').style.color = 'var(--wa-text-muted)';
+            
+            renderSidebar();
+            
+            // Render existing history
+            const targetKey = isGroup ? `group_${id}` : id;
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.innerHTML = '';
+            
+            const history = messagesData[targetKey] || [];
+            history.forEach(msg => {
+                const el = createMessageElement(msg, msg.from === myPhone, formatTime(new Date(msg.time)));
+                messagesDiv.appendChild(el);
+            });
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function renderSidebar() {
+            const list = document.getElementById('chatList');
+            list.innerHTML = '';
+            
+            // Render Groups
+            Object.values(chatEntities.groups).forEach(g => {
+                const history = messagesData[`group_${g.id}`];
+                const lastMsg = history && history.length ? history[history.length-1].content : '...';
+                
+                const item = document.createElement('div');
+                const isActive = activeContext && activeContext.isGroup && activeContext.id === g.id;
+                item.className = 'chat-item' + (isActive ? ' active' : '');
+                item.onclick = () => clickChat(g.id, true, g.name);
+                
+                item.innerHTML = `
+                    <div class="chat-item-avatar avatar" style="background:#00a884;">👥</div>
+                    <div class="chat-item-info">
+                        <div class="chat-title">${g.name}</div>
+                        <div class="chat-preview">${lastMsg}</div>
+                    </div>`;
+                list.appendChild(item);
+            });
+
+            // Render Contacts
+            Object.values(chatEntities.users).forEach(u => {
+                const history = messagesData[u.id];
+                const lastMsg = history && history.length ? history[history.length-1].content : '...';
+                
+                const item = document.createElement('div');
+                const isActive = activeContext && !activeContext.isGroup && activeContext.id === u.id;
+                item.className = 'chat-item' + (isActive ? ' active' : '');
+                item.onclick = () => clickChat(u.id, false, u.profile_name);
+                
+                const avCol = getAvatarColor(u.id);
+                item.innerHTML = `
+                    <div class="chat-item-avatar avatar" style="background:${avCol};">${u.profile_name.charAt(0)}</div>
+                    <div class="chat-item-info">
+                        <div class="chat-title">${u.profile_name}</div>
+                        <div class="chat-preview">${lastMsg}</div>
+                    </div>`;
+                list.appendChild(item);
+            });
+        }
+
+        // Create Group Functionality
+        function openCreateGroupModal() {
+            const list = document.getElementById('contactsChecklist');
+            list.innerHTML = '';
+            Object.values(chatEntities.users).forEach(u => {
+                const lbl = document.createElement('label');
+                lbl.className = 'checkbox-row';
+                lbl.innerHTML = `<input type="checkbox" value="${u.id}" style="margin-right:10px;"> ${u.profile_name}`;
+                list.appendChild(lbl);
+            });
+            document.getElementById('createGroupModalOverlay').style.display = 'flex';
+        }
+
+        function submitGroupCreation() {
+            const name = document.getElementById('newGroupName').value;
+            const checkboxes = document.querySelectorAll('#contactsChecklist input:checked');
+            const members = Array.from(checkboxes).map(c => c.value);
+            
+            if (!name) return alert("Enter a group name");
+            if (members.length === 0) return alert("Select at least one member");
+            
+            socket.emit('create group', { groupName: name, members });
+            
+            // Clean up
+            document.getElementById('newGroupName').value = '';
+            document.getElementById('createGroupModalOverlay').style.display = 'none';
+        }
+
+    </script>
+</body>
+</html>
